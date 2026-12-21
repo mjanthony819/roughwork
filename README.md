@@ -1,61 +1,69 @@
 # roughwork
 
-A CAT drill app: short lessons across QA, DILR and VARC, a worked explanation after every
-answer, spaced review of what you miss, and a timed mental maths drill that generates fresh
-problems on every run.
+A CAT drill app for the phone: short lessons across QA, DILR and VARC with a worked explanation after
+every answer, spaced review of what you miss, a placement test, checkpoints that let you skip a topic
+you already own, streaks and XP, and a timed mental maths drill that generates fresh problems every run.
+A Learn tab carries the official CAT site, two previous-year paper archives and a formula sheet per section.
 
-No account, no server, no build step at runtime. Progress lives in `localStorage`.
+Expo (React Native), opens in Expo Go. No login, no backend, no paid API. Progress lives in AsyncStorage
+on the device.
 
-## What is in the repo
+## Run it
+
+```sh
+cd app
+npm install
+npx expo start
+```
+
+Install **Expo Go** on the phone, keep it on the same Wi-Fi as the laptop, and scan the QR code the
+terminal prints (Camera app on iOS, the scanner inside Expo Go on Android). Different networks? Use
+`npx expo start --tunnel`.
+
+**Status, honestly:** the question bank, the answer verification and the review logic were run and
+tested. The Expo UI has not been run end to end yet — the first `npx expo start` is the real test.
+Expect the failure, if any, to be a small one (an import path, a style prop), not a design problem.
+
+## Layout
 
 | path | what it is |
 | --- | --- |
-| `index.html` | the shell: header, one `<main>`, script tags |
-| `app.css` | the whole design: paper palette, rules, type scale, dark mode |
-| `app.js` | state, storage, spaced review, router, dashboard views |
-| `practice.js` | the question runner (lesson, review, bank, checkpoint, placement) |
-| `drill.js` | mental maths generator and the timed drill |
-| `bank.js` | **generated** question bank (do not edit by hand) |
-| `build/` | the source of every question, plus the verifier that writes `bank.js` |
-| `test/` | headless checks (`node test/run.js`) and screenshot helpers |
-| `fonts/` | Geist and Geist Mono, latin subsets, self-hosted |
+| `app/App.js` | shell, router, tab bar |
+| `app/src/screens.js` | Today, Sections, section path, Learn, Progress |
+| `app/src/practice.js` | the question runner and the mental maths drill |
+| `app/src/store.js` | state, AsyncStorage, spaced review, streaks, mastery |
+| `app/src/resources.js` | every Learn link with its check date, plus the formula sheets |
+| `app/src/bank.js` | **generated** question bank — do not edit by hand |
+| `build/` | the Python source of every question, the verifier, the manual generator |
+| `web/` | the web build of the same bank (kept, not the target) |
+| `Roughwork_Project_Manual.docx` | the project manual: how it works, why, limitations, 26 interview Q&As |
 
-## The bank is generated, not hand-edited
-
-Every question lives in `build/*.py` with its answer. Numerical answers carry a `calc`
-expression, and `build/build.py` recomputes it and **fails the build** if the value disagrees
-with the marked option. DILR puzzles are solved by brute force at build time: a puzzle whose
-clues allow more than one arrangement stops the build.
+## The bank is generated and verified
 
 ```sh
-cd build && python3 build.py     # rewrites ../bank.js, prints counts and answer spread
+cd build && python3 build.py     # rewrites app/src/bank.js (and web/bank.js), prints counts
 ```
 
-The build also checks: four distinct options per question, an explanation of substance on
-every question, valid answer index, existing stimulus for set-based questions, and a balanced
-spread of answer positions.
+Every numerical answer is stored as a computation, not a typed number. The build recomputes it and
+**fails** if the value disagrees with the marked option. Data-interpretation answers are computed from
+the table data itself. Reasoning puzzles are brute-forced at build time and the build fails unless the
+clues pin exactly one arrangement.
+
+Shipped: 180 questions — 108 QA, 32 DILR (4 data sets, 4 puzzles), 40 VARC (6 passages, 16 verbal items)
+— in 21 lessons, 10 checkpoints, a 15-question placement test.
 
 ## Tests
 
+`web/` carries the browser build of the same bank with 61 headless checks:
+
 ```sh
-npm install jsdom     # once
-node test/run.js      # 61 checks: bank integrity, lesson flow, persistence, drill, placement
+cd web && npm install jsdom && node test/run.js
 ```
 
-The runner boots the real `index.html` in jsdom with the real scripts, answers a lesson
-(including getting one wrong to exercise the review queue), reloads from the stored
-`localStorage` string to prove progress persists, and drives the drill and placement test.
-
-## Design notes
-
-- Palette: warm paper `#F6F3EC`, ink `#17150F`, a single marking-pen red `#A82E26`, muted
-  green for correct. Dark mode follows `prefers-color-scheme`.
-- No cards, no shadows, no rounded pills, no icons, no emoji. Hierarchy comes from rules,
-  whitespace, small-caps mono labels and tabular numerals.
-- Type: Geist for UI, Geist Mono for numbers, levels and labels. Self-hosted so the page works
-  offline and never waits on a font CDN.
-- Keyboard: `A`–`D` / `1`–`4` to answer, `Enter` to continue; digits and `Enter` in the drill.
+Bank integrity, a full lesson including a deliberately wrong answer, persistence across a reload, the
+review queue, bank filters, the drill, the placement test and the checkpoint.
 
 ## Deploy
 
-Static. Push to `main` and let GitHub Pages serve the repository root.
+Not a hosted app — it runs from the repo through Expo Go. `web/` still deploys as static files if you
+want the browser version back.

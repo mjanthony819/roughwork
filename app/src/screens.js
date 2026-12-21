@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, Pressable, Linking, Alert } from 'react-native';
 import { C, T } from './theme';
 import { Screen, PageHead, Label, Rule, Meter, Btn, Stat, styles } from './ui';
-import { RESOURCES, CHECKED } from './resources';
+import { RESOURCES, FORMULAS, CHECKED } from './resources';
 import { dueIds, topicStats, sectionProgress, nextLesson, dayKey, defaults } from './store';
 
 const Row = ({ title, sub, right, onPress }) => (
@@ -169,7 +169,7 @@ export function SectionPath({ bank, state, nav, params }) {
 export function Learn() {
   return (
     <Screen>
-      <PageHead kicker="resources" title="What to read next" lede="Free and current. Every link here was opened and checked on 22 December 2026; each entry carries that date so it can be re-verified later." />
+      <PageHead kicker="learn" title="Papers, mocks, formulas" lede="Free and current. Every link was opened and checked on 22 December 2026; the date travels with the data so it can be re-verified later." />
       {RESOURCES.map((g) => (
         <View key={g.group} style={{ marginTop: 26 }}>
           <Label>{g.group}</Label>
@@ -185,7 +185,28 @@ export function Learn() {
           </View>
         </View>
       ))}
-      <Text style={{ fontSize: 12, color: C.muted, marginTop: 26 }}>Links checked {CHECKED}. If one dies, it gets replaced rather than left broken.</Text>
+
+      <Rule style={{ marginTop: 30, marginBottom: 18 }} />
+      <Label>formula sheet</Label>
+      <Text style={[T.body, { fontSize: 14.5, marginTop: 8, color: C.muted }]}>
+        The ones worth having in your head, section by section. Read a section before a drill, not during one.
+      </Text>
+      {FORMULAS.map((sec) => (
+        <View key={sec.section} style={{ marginTop: 22 }}>
+          <View style={{ borderBottomWidth: 2, borderBottomColor: C.ink, paddingBottom: 6 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>{sec.section}</Text>
+          </View>
+          {sec.groups.map((g) => (
+            <View key={g.title} style={{ marginTop: 14 }}>
+              <Text style={{ fontSize: 14.5, fontWeight: '600', color: C.ink }}>{g.title}</Text>
+              {g.lines.map((l, i) => (
+                <Text key={i} style={{ fontSize: 14, lineHeight: 21, color: C.ink2, marginTop: 5 }}>· {l}</Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      ))}
+      <Text style={{ fontSize: 12, color: C.muted, marginTop: 26 }}>Links checked {CHECKED}. If one dies it gets replaced, not left broken.</Text>
     </Screen>
   );
 }
