@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "roughwork",
+    "slug": "roughwork",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "roughwork",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F3EC"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F3EC"
+      }
+    },
+    "extra": {
+      "bankBuilt": "2026-12-22"
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+}
