@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios"
+    "ios": "expo start --ios",
+    "check": "npx --yes esbuild@0.21.5 App.js --bundle --loader:.js=jsx --jsx=automatic --external:react --external:react-native --external:@react-native-async-storage/async-storage --outfile=/tmp/rw-bundle-check.js --log-level=warning"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.23.1",

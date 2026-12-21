@@ -20,6 +20,12 @@ Install **Expo Go** on the phone, keep it on the same Wi-Fi as the laptop, and s
 terminal prints (Camera app on iOS, the scanner inside Expo Go on Android). Different networks? Use
 `npx expo start --tunnel`.
 
+To check that the app's own code compiles and every local import resolves without installing Expo:
+
+```sh
+cd app && npm run check
+```
+
 **Status, honestly:** the question bank, the answer verification and the review logic were run and
 tested. The Expo UI has not been run end to end yet — the first `npx expo start` is the real test.
 Expect the failure, if any, to be a small one (an import path, a style prop), not a design problem.
