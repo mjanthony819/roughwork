@@ -42,8 +42,13 @@ def bullets(items):
 
 
 def numbered(items):
-    for it in items:
-        doc.add_paragraph(it, style='List Number')
+    # explicit numbers: python-docx keeps one shared sequence across the document
+    for i, it in enumerate(items, 1):
+        par = doc.add_paragraph()
+        par.paragraph_format.left_indent = Inches(0.32)
+        par.paragraph_format.first_line_indent = Inches(-0.32)
+        par.paragraph_format.space_after = Pt(4)
+        par.add_run('%d.  ' % i + it)
 
 
 def qa(q, a):
@@ -62,7 +67,7 @@ r.font.size = Pt(40)
 r.bold = True
 p('A CAT drill app — project manual', bold=True)
 p('Moolayil Joseph Anthony · built 22 December 2026')
-p('Expo (React Native) · Expo Go · AsyncStorage · no backend, no account, no paid API', italic=True)
+p('Static web app on GitHub Pages · localStorage · no backend, no account, no paid API', italic=True)
 doc.add_paragraph()
 p('This is the document I would want open in an interview about this project: what it does, how each '
   'part works, why it is built this way, where it falls short, and the questions someone will actually ask.')
@@ -75,7 +80,7 @@ p('roughwork is a daily-drill app for CAT. You pick a section, work through a sh
   'test so you do not start at the beginning of everything, checkpoints that let you skip a topic you already own, '
   'a streak and a daily XP goal, and a timed mental maths drill that generates fresh problems on every run.')
 p('The whole app is one screen deep: a tab bar with today, sections, drill, learn and progress. There is no login, '
-  'no server and no analytics. Progress lives in AsyncStorage on the phone and dies with the app install.')
+  'no server and no analytics. Progress lives in the browser\'s localStorage and dies with the browser data.')
 p('Input → workflow → output, in one line each:', bold=True)
 bullets([
     'Input: a section and a lesson, or the drill. Nothing else — no account, no syllabus to configure.',
@@ -85,20 +90,19 @@ bullets([
 p('Why it is different from the app it was modelled on (quant blitz): that one is built for quant-interview '
   'candidates — probability, market making, C++, Python. This is the same drill mechanic pointed at a different '
   'exam: the CAT pattern of QA, DILR and VARC, with Indian exam habits in mind (no calculator, 40 minutes a '
-  'section, sectional time limits) and a resources tab for the MBA material you need after the exam.')
+  'section, sectional time limits), a Learn tab holding the official mock, two archives of previous-year papers '
+  'and a formula sheet per section, and a GMAT Focus track a toggle away for anyone sitting that instead.')
 
 # ---------------------------------------------------------------- 2
 h('2. Running it', 1)
-p('The app is a standard Expo project. From the repository root:')
-p('cd app\nnpm install\nnpx expo start', bold=True)
-p('Then install Expo Go on the phone (App Store or Play Store), keep the phone on the same Wi-Fi as the laptop, '
-  'and scan the QR code that expo start prints in the terminal. On iOS, scan with the Camera app; on Android, '
-  'scan from inside Expo Go. If the two devices are on different networks, run npx expo start --tunnel instead.')
-p('Honest note: the phone build was not run by me. The code was written and pushed but the bundler was not '
-  'executed end to end in this session, so the first npx expo start is the real test. What that means in practice: '
-  'if something breaks it will be a small, visible thing — an import path, a style prop, a missing package — not a '
-  'design problem. The question bank, the answer verification and the review logic are the parts that were actually '
-  'tested, and they are testable without a phone because they are plain JavaScript.')
+p('Open https://mjanthony819.github.io/roughwork/ on any device. There is nothing to install and nothing to build: '
+  'the whole app is four files and a question bank served by GitHub Pages.')
+p('Progress is kept in the browser\'s localStorage under one key, roughwork.v1. That means it survives a reload and a '
+  'restart, and it does not follow you to another browser or another phone — there is no account and no server, which '
+  'was the point.')
+p('To work on it locally, serve the docs/ folder as static files: python3 -m http.server from inside docs/, then open '
+  'localhost:8000. Opening index.html straight off the disk mostly works but localStorage behaves differently on file://, '
+  'so use the server.')
 
 # ---------------------------------------------------------------- 3
 h('3. Screen by screen', 1)
@@ -130,6 +134,11 @@ p('The resources tab, CAT-specific only: the official CAT site (where the free o
   'two archives of previous-year papers — SATHEE at IIT Kanpur for 1991-2022 and the CUSAT library archive for '
   '2011-2025 — then a formula sheet for each section. Every link carries the date it was last checked. No paid '
   'mock, no coaching lead-capture form, no ad farm: if the only free version needed a signup, it was left out.')
+h('The exam toggle', 2)
+p('Today and Sections both carry a two-button toggle: CAT (the default) and GMAT Focus. Switching relabels the three '
+  'sections — Quantitative Reasoning, Data Insights, Verbal Reasoning — rewrites their descriptions for GMAT pace, and '
+  'states plainly that the bank is shared with the CAT path and that GMAT-only item types (data sufficiency, critical '
+  'reasoning, two-part analysis) are not in it yet. The choice is stored with the rest of the state, so it survives a reload.')
 h('Progress', 2)
 p('Fourteen days of XP as a bar strip, lifetime totals, per-section lesson counts and accuracy, drill bests, and a '
   'reset button behind a confirmation.')
@@ -202,10 +211,10 @@ h('9. Design decisions, and why', 1)
 numbered([
     'Paper and ink, not a dashboard. The palette is warm paper (#F6F3EC), near-black ink, one marking-pen red for the accent and a muted green for correct. A study app should look like the thing it replaces.',
     'Rules instead of cards. No rounded cards, no shadows, no pill buttons, no icon tiles, no emoji. Hierarchy comes from hairlines, whitespace, small-caps mono labels and tabular numerals. This is also why the app has no icon set: labels do the work.',
-    'System type on native, Geist on the web build. Bundling a custom font in Expo means expo-font plus asset loading on first paint; the app is text-heavy and the system face is excellent on both platforms, so the tracking and weights were tuned instead.',
-    'No navigation library. The app has six destinations and one level of depth, so a useState router with a tab bar is enough. Adding React Navigation would mean a stack of dependencies for behaviour the app does not need.',
+    'Self-hosted Geist, not a font CDN. The two families are 213 KB of woff2 in the repo, so the page never waits on a third party and renders identically offline.',
+    'A hash router, no framework. Six destinations and one level of depth do not justify a client-side router; a switch on location.hash is about forty lines and every screen is a link you can send someone.',
     'The bank ships inside the app. It is 117 KB of JSON, it never changes between requests, and it works offline on a train. Fetching it would add a backend and a failure mode for no benefit.',
-    'AsyncStorage, not SQLite. State is a few kilobytes of JSON: XP, streaks, per-topic counters, and one review record per question seen. Rewriting it wholesale is cheap and the format stays debuggable.',
+    'localStorage, not a database. State is a few kilobytes of JSON: XP, streaks, per-topic counters, and one review record per question seen. Rewriting it wholesale is cheap and the format stays debuggable in devtools.',
     'Checkpoints rather than a skip button. Skipping has to be earned by evidence, or the path means nothing.',
     'Every link in Learn carries its check date. Prep resources rot; a dead link in a study app is a broken promise. The date is stored with the data so a future pass knows what to re-verify.',
 ])
@@ -213,12 +222,11 @@ numbered([
 # ---------------------------------------------------------------- 10
 h('10. Limitations', 1)
 bullets([
-    'The phone build has not been run end to end. The web build of the same bank was run and tested in a headless browser; the Expo UI was not.',
-    'No full-length mock test. Three sections of 40 minutes each with sectional timing is a different product, and a bad one to fake.',
+    'No full-length sectional mock with per-section timing. That is a different product and a bad one to fake; the app drills, it does not simulate the exam.',
     'No DILR chart images. Charts are rendered as tables so they stay readable on a phone and verifiable in the build; a real DILR set often needs a bar chart, which is the next thing to add.',
     'Mastery is not difficulty-weighted, so a topic can look strong from easy questions alone.',
     'The bank is 180 questions. That is a few weeks of daily drilling, not a season; the drill is unlimited but the lessons are finite.',
-    'No synchronisation between devices, by design. Reinstalling the app loses progress.',
+    'No synchronisation between devices, by design. Clearing browser data loses progress.',
     'Explanations are written for the method, not for the shortcut. A student who already knows the topic may find them slow.',
 ])
 
@@ -229,10 +237,10 @@ QA_PAIRS = [
      'A CAT drill app: short lessons with a worked explanation after every answer, spaced review of what you miss, and a generated mental maths drill — on the phone, with no account.'),
     ('Why build this instead of using an existing prep app?',
      'The mechanic that works in quant blitz — a four-minute lesson, an explanation every time, misses coming back — is not what Indian CAT apps do; they sell mock series. I wanted the drill layer, without the account and the course around it.'),
-    ('Why Expo?',
-     'It runs on both phones from one codebase and opens in Expo Go without a store build, which is the fastest honest way to get an app into someone\'s hand. The trade-off is that anything native needs a config plugin.'),
+    ('Why a static site rather than an app?',
+     'It opens from a link on any phone, installs nothing, and has no build step to break. A URL beats an install for a student who wants to drill between lectures, and it means there is no app-store review, no version to update and no crash on an old phone.'),
     ('Why is there no backend?',
-     'Nothing in the product needs one. The bank ships with the app and progress is per-device. A backend would add login, cost and a failure mode for a feature nobody asked for.'),
+     'Nothing in the product needs one. The bank ships with the page and progress is per-browser. A backend would add login, cost and a failure mode for a feature nobody asked for.'),
     ('How do you know the answers are right?',
      'Numerical answers are stored as computations, not numbers, and the build recomputes them and fails if the marked option disagrees. DI answers are computed from the table data itself. Reasoning puzzles are brute-forced at build time and the build fails unless the clues have exactly one solution.'),
     ('What is not machine-verified?',
@@ -256,11 +264,11 @@ QA_PAIRS = [
     ('How long does a lesson take?',
      'Eight or nine questions at roughly 25-30 seconds each with reading, so about four minutes. That is the design constraint the whole app is built around.'),
     ('Walk me through the data model.',
-     'One state object in AsyncStorage: xp, goal, streak, a per-day record, per-lesson results, per-topic correct and total counters, an SRS record per question seen, the miss set, drill bests, and the placement result. The question bank is a separate read-only module.'),
+     'One state object in localStorage: xp, goal, streak, a per-day record, per-lesson results, per-topic correct and total counters, an SRS record per question seen, the miss set, drill bests, and the placement result. The question bank is a separate read-only module.'),
     ('Why store the bank as a generated JS module?',
      'It is a build artefact: generated from the Python sources, verified, and shipped as a plain module so the app has no parsing step and no network dependency. Editing it by hand is the thing the README tells you not to do.'),
-    ('What happens if a user reinstalls the app?',
-     'Progress is gone. That is the cost of no account; the alternative is a login and a server, which the brief ruled out.'),
+    ('What happens if the user clears browser data?',
+     'Progress is gone. That is the cost of no account; the alternative is a login and a server, which the brief ruled out. The state is one JSON key, so an export button would be a two-line addition.'),
     ('How would you add cross-device sync?',
      'Add an auth provider and a small KV store keyed by user, then make the state merge on open: last-write-wins per field, with SRS records merged by taking the later due date. The state shape was designed to be merged field by field for exactly this.'),
     ('What would you do with the DILR charts?',
@@ -274,7 +282,9 @@ QA_PAIRS = [
     ('What would you do next?',
      'A full-length sectional mock with per-section timing, chart-based DILR sets, and a proper review dashboard showing which topics the misses cluster in. After that, more questions per topic.'),
     ('How did you test it?',
-     'The web build of the same bank was driven in a headless browser: bank integrity, a full lesson including a deliberately wrong answer, persistence across a reload, the review queue, filters, the drill and the placement test — 61 checks. The Expo UI has not had the same treatment yet, and that is the first thing to fix.'),
+     'Two layers. A headless suite boots the real index.html with the real scripts in jsdom and runs 72 checks: bank integrity, a full lesson including a deliberately wrong answer, persistence across a reload, the review queue, filters, the drill, the placement test, the exam toggle. Then the deployed page was driven by hand — lesson, wrong answer, finish, reload, progress still there — with screenshots at desktop and at 390 px.'),
+    ('Why is GMAT a toggle and not a second app?',
+     'Because the two exams share most of the arithmetic, data interpretation and reading skill, and he has not said which one he is sitting. A toggle costs nothing and states its own limits; a second bank would have doubled the work for a decision he has not made.'),
     ('What would break first at scale?',
      'The single JSON state write on every answer. It is fine at a few kilobytes; at a few thousand review records it should become an append-only log with periodic compaction.'),
 ]
@@ -292,8 +302,8 @@ terms = [
     ('XP', 'Experience points, awarded per correct answer, lesson and checkpoint, measured against a daily goal.'),
     ('Checkpoint', 'A six-question timed quiz at the end of a topic; 70% marks the topic done and lets you skip it.'),
     ('Placement test', 'Fifteen mixed questions that set the starting lesson for each section.'),
-    ('AsyncStorage', 'React Native\'s key-value store on the device; here it holds one JSON object.'),
-    ('Expo Go', 'An app that runs an Expo project on a phone by scanning a QR code, without a store build.'),
+    ('localStorage', 'The browser\'s key-value store; here it holds one JSON object under the key roughwork.v1.'),
+    ('GitHub Pages', 'Static hosting from a repository; here it serves the docs/ folder on every push to main.'),
 ]
 for term, definition in terms:
     par = doc.add_paragraph()
