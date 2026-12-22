@@ -222,6 +222,16 @@ ok("about page states the count", /180 questions|180/.test(text(w8)));
 ok("no emoji in chrome", !/[\u{1F300}-\u{1FAFF}]/u.test(w8.document.body.textContent));
 
 
+/* ------------------------------------------------------------------ day credit */
+console.log("\nday credit");
+const wd = boot();
+go(wd, "#/lesson/qa-3");
+const qd = wd.RW.questions[wd.RW.lessons.find((l) => l.id === "qa-3").qs[0]];
+Array.from(wd.document.querySelectorAll(".opt"))[(qd.ans + 1) % 4].click();
+ok("a wrong answer still counts the day", wd.RWApp.S().streak.n === 1 && !!wd.RWApp.S().streak.last);
+ok("a wrong answer earns no xp", wd.RWApp.S().xp === 0);
+ok("header shows the streak straight away", /streak 1|streak <b>1/.test(wd.document.getElementById("status").innerHTML));
+
 /* ------------------------------------------------------------------ tracks */
 console.log("\ntracks");
 const w9 = boot();

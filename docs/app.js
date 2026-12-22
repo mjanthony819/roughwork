@@ -121,6 +121,10 @@
     tp.t += 1;
     if (correct) tp.c += 1;
     gradeSrs(q.id, correct, firstTry);
+    // the day counts even when the answer was wrong and no XP was earned
+    touchDay();
+    save();
+    renderStatus();
   }
 
   /* ---------- spaced review ---------- */
