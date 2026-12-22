@@ -59,9 +59,18 @@
       label: "GMAT Focus",
       note: "GMAT Focus runs three sections of 45 minutes: Quant, Verbal and Data Insights. This bank is shared with the CAT path, so the arithmetic, algebra, data-interpretation and reading sets apply directly; GMAT-only item types (data sufficiency, critical reasoning, two-part analysis) are not in it yet.",
       sections: {
-        qa: { short: "QUANT", name: "Quantitative Reasoning" },
-        dilr: { short: "DI", name: "Data Insights" },
-        varc: { short: "VERBAL", name: "Verbal Reasoning" }
+        qa: {
+          short: "QUANT", name: "Quantitative Reasoning",
+          blurb: "Arithmetic, algebra and number properties at GMAT pace. The on-screen calculator is allowed, but most of these are faster by hand."
+        },
+        dilr: {
+          short: "DI", name: "Data Insights",
+          blurb: "Tables, caselets and two-way grids: the arithmetic core of Data Insights."
+        },
+        varc: {
+          short: "VERBAL", name: "Verbal Reasoning",
+          blurb: "Reading for argument, inference and tone — the skill the Verbal section is actually testing."
+        }
       }
     }
   };
@@ -170,7 +179,7 @@
     var base = RW.sections.filter(function (s) { return s.id === secId; })[0];
     if (!base) return base;
     var over = track().sections[secId];
-    return over ? { id: base.id, short: over.short, name: over.name, blurb: base.blurb } : base;
+    return over ? { id: base.id, short: over.short, name: over.name, blurb: over.blurb || base.blurb } : base;
   }
   function trackSwitch() {
     var t = S.track || "cat";
