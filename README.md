@@ -41,7 +41,7 @@ Expect the failure, if any, to be a small one (an import path, a style prop), no
 | `app/src/resources.js` | every Learn link with its check date, plus the formula sheets |
 | `app/src/bank.js` | **generated** question bank — do not edit by hand |
 | `build/` | the Python source of every question, the verifier, the manual generator |
-| `docs/` | the web build of the same bank (kept, not the target) |
+| `docs/` | **the shipped app**: the static web build, served by GitHub Pages |
 | `Roughwork_Project_Manual.docx` | the project manual: how it works, why, limitations, 26 interview Q&As |
 
 ## The bank is generated and verified
@@ -71,5 +71,5 @@ review queue, bank filters, the drill, the placement test and the checkpoint.
 
 ## Deploy
 
-Not a hosted app — it runs from the repo through Expo Go. `docs/` still deploys as static files if you
-want the browser version back.
+GitHub Pages serves `docs/` from `main` at https://mjanthony819.github.io/roughwork/ — no build step.
+`app/` holds the Expo version of the same bank; it is kept for later, not the handover.
