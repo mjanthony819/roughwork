@@ -39,9 +39,34 @@
       misses: {},
       drill: { best: { "2": 0, "8": 0 }, runs: 0, last: null },
       placement: { done: false, at: null, start: {} },
-      seen: {}
+      seen: {},
+      track: "cat"
     };
   }
+  /* Two exam tracks share one bank. CAT is the default; GMAT relabels the
+     sections and says plainly what the shared bank does and does not cover. */
+  var TRACKS = {
+    cat: {
+      label: "CAT",
+      note: "",
+      sections: {
+        qa: { short: "QA", name: "Quantitative Aptitude" },
+        dilr: { short: "DILR", name: "Data Interpretation & Logical Reasoning" },
+        varc: { short: "VARC", name: "Verbal Ability & Reading Comprehension" }
+      }
+    },
+    gmat: {
+      label: "GMAT Focus",
+      note: "GMAT Focus runs three sections of 45 minutes: Quant, Verbal and Data Insights. This bank is shared with the CAT path, so the arithmetic, algebra, data-interpretation and reading sets apply directly; GMAT-only item types (data sufficiency, critical reasoning, two-part analysis) are not in it yet.",
+      sections: {
+        qa: { short: "QUANT", name: "Quantitative Reasoning" },
+        dilr: { short: "DI", name: "Data Insights" },
+        varc: { short: "VERBAL", name: "Verbal Reasoning" }
+      }
+    }
+  };
+  function track() { return TRACKS[S.track] || TRACKS.cat; }
+
   var S = defaults();
   function load() {
     var raw = null;
@@ -138,7 +163,30 @@
     return t ? t.name : id;
   }
   function sectionOf(secId) {
-    return RW.sections.filter(function (s) { return s.id === secId; })[0];
+    var base = RW.sections.filter(function (s) { return s.id === secId; })[0];
+    if (!base) return base;
+    var over = track().sections[secId];
+    return over ? { id: base.id, short: over.short, name: over.name, blurb: base.blurb } : base;
+  }
+  function trackSwitch() {
+    var t = S.track || "cat";
+    var html = '<div class="row" style="gap:10px;align-items:center;margin-top:14px">';
+    html += '<span class="label" style="margin:0">exam</span>';
+    Object.keys(TRACKS).forEach(function (k) {
+      var on = k === t;
+      html += '<button class="btn ' + (on ? "primary" : "ghost") + ' sm" data-track="' + k + '">' + TRACKS[k].label + "</button>";
+    });
+    html += "</div>";
+    if (track().note) html += '<p class="tiny muted" style="margin-top:10px;max-width:62ch">' + track().note + "</p>";
+    return html;
+  }
+  function bindTrack(root) {
+    qsa("[data-track]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        S.track = b.getAttribute("data-track");
+        save(); renderStatus(); route();
+      });
+    });
   }
   function lessonDone(l) { return !!(S.lessons[l.id] && S.lessons[l.id].done); }
   function nextLesson() {
@@ -173,7 +221,7 @@
     var el = qs("#status");
     if (!el) return;
     var n = S.streak.n || 0;
-    el.innerHTML = "streak <b>" + n + "</b> &nbsp;·&nbsp; " + xpToday() + "/" + S.goal + " xp";
+    el.innerHTML = "<span style=\"color:var(--accent)\">" + track().label + "</span> &nbsp;·&nbsp; streak <b>" + n + "</b> &nbsp;·&nbsp; " + xpToday() + "/" + S.goal + " xp";
   }
   function setNav(route) {
     qsa("#nav a").forEach(function (a) {
@@ -214,6 +262,7 @@
     html += '<div class="label">' + esc(dateStr) + "</div>";
     html += "<h1 style=\"margin-top:10px\">Four minutes a day<br>beats a weekend of panic.</h1>";
     html += '<p class="lede">Short lessons, a worked explanation after every answer, and the ones you miss come back until they stick. CAT pattern: QA, DILR, VARC.</p>';
+    html += trackSwitch();
     html += '<div class="statline">';
     html += '<div class="stat"><div class="v">' + (S.streak.n || 0) + '</div><div class="k">day streak</div></div>';
     html += '<div class="stat"><div class="v">' + xp + '<span style="font-size:14px;color:var(--muted)">/' + S.goal + "</span></div><div class=\"k\">xp today</div></div>";
@@ -265,15 +314,18 @@
     html += "</tbody></table></section>";
 
     root.innerHTML = html;
+    bindTrack(root);
   };
 
   /* ---------- sections ---------- */
   routes.sections = function (root, parts) {
     if (parts && parts[0]) return sectionView(root, parts[0]);
     var html = '<div class="sec-head"><div class="label">three sections, one paper</div><h1>Where to work</h1>';
-    html += '<p class="lede">CAT gives you 40 minutes per section and no calculator. Each section below is a path of short lessons; a checkpoint at the end of a topic lets you skip ahead if you already know it.</p></div>';
+    html += '<p class="lede">' + (S.track === "gmat" ? "GMAT Focus gives you 45 minutes per section and an on-screen calculator." : "CAT gives you 40 minutes per section and no calculator.") + ' Each section below is a path of short lessons; a checkpoint at the end of a topic lets you skip ahead if you already know it.</p>';
+    html += trackSwitch() + "</div>";
     html += '<div class="today-list" style="margin-top:26px">';
-    RW.sections.forEach(function (s, i) {
+    RW.sections.forEach(function (raw, i) {
+      var s = sectionOf(raw.id);
       var pr = sectionProgress(s.id);
       var ls = lessonsOf(s.id);
       html += '<a class="item" href="#/section/' + s.id + '"><span class="idx">' + pad(i + 1) + "</span>";
@@ -283,6 +335,7 @@
     html += "</div>";
     html += '<div class="note"><p style="margin:0"><strong>Placement test.</strong> Fifteen questions across all three sections, mixed difficulty. It sets where you start in each section and unlocks the checkpoints, so you are not grinding through percentages you already own.</p><a class="btn sm" style="margin-top:12px" href="#/placement">' + (S.placement.done ? "retake placement" : "take the placement test") + "</a></div>";
     root.innerHTML = html;
+    bindTrack(root);
   };
 
   function sectionView(root, secId) {

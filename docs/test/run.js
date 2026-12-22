@@ -221,5 +221,24 @@ go(w8, "#/about");
 ok("about page states the count", /180 questions|180/.test(text(w8)));
 ok("no emoji in chrome", !/[\u{1F300}-\u{1FAFF}]/u.test(w8.document.body.textContent));
 
+
+/* ------------------------------------------------------------------ tracks */
+console.log("\ntracks");
+const w9 = boot();
+ok("CAT is the default track", /CAT/.test(w9.document.getElementById("status").textContent));
+go(w9, "#/sections");
+ok("CAT section names show", /Quantitative Aptitude/.test(text(w9)));
+const gmatBtn = w9.document.querySelector('[data-track="gmat"]');
+ok("GMAT option is offered", !!gmatBtn);
+gmatBtn.click();
+ok("GMAT relabels the sections", /Quantitative Reasoning/.test(text(w9)) && /Data Insights/.test(text(w9)));
+ok("GMAT note explains the shared bank", /data sufficiency/i.test(text(w9)));
+ok("status shows the track", /GMAT Focus/.test(w9.document.getElementById("status").textContent));
+const savedTrack = w9.localStorage.getItem("roughwork.v1");
+const w10 = boot(savedTrack);
+ok("track choice persists", w10.RWApp.S().track === "gmat");
+go(w10, "#/section/qa");
+ok("GMAT track reaches the same lessons", /Percentages and successive change/.test(text(w10)));
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
